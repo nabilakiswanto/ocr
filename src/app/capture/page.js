@@ -1,15 +1,12 @@
-"use client";
+import Link from 'next/link';
+import WebcamCapture from '../../components/WebcamCapture';
 
-import React from 'react';
-import WebcamCapture from '../../components/WebcamCapture'; // Adjust the path if necessary
-
-const CapturePage = () => {
-  return (
-    <div>
-      <h1 style={{ textAlign: 'center', marginTop: '50px' }}>Capture Picture</h1>
-      <WebcamCapture />
-    </div>
-  );
-};
+const CapturePage = () => (
+  <main>
+    <h1>Capture Picture</h1>
+    <WebcamCapture />
+    <Link href="/" className="back">Back</Link>
+  </main>
+);
 
 export default CapturePage;

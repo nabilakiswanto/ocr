@@ -1,140 +1,97 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from 'react';
-import Tesseract from 'tesseract.js';
+import { useEffect, useRef, useState } from 'react';
+import { useKtpReader } from '../lib/useKtpReader';
+import KtpForm from './KtpForm';
+
+const cameraErrorMessage = (err) => {
+  if (err.name === 'NotAllowedError') {
+    return 'Camera access is blocked. Allow it in your browser settings, or upload a photo instead.';
+  }
+  if (err.name === 'NotFoundError') {
+    return 'No camera found. Upload a photo instead.';
+  }
+  return "Couldn't start the camera. Upload a photo instead.";
+};
 
 const WebcamCapture = () => {
-  const [cameraFacing, setCameraFacing] = useState('user'); // Default to user-facing camera
-  const [nik, setNIK] = useState('');
-  const [name, setName] = useState('');
-  const [dob, setDob] = useState('');
-  const [gender, setGender] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [cameraFacing, setCameraFacing] = useState('environment'); // rear camera, if there is one
+  const [cameraReady, setCameraReady] = useState(false);
+  const [cameraError, setCameraError] = useState('');
   const [capturedImage, setCapturedImage] = useState(null);
-
+  const { fields, setFields, loading, error, readImage } = useKtpReader();
   const videoRef = useRef(null);
 
   useEffect(() => {
+    let stream;
+    let closed = false;
+    const stop = () => stream?.getTracks().forEach((track) => track.stop());
+
     const startCamera = async () => {
+      // Browsers only expose the camera on https:// and localhost.
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setCameraError('The camera needs an https:// address or localhost. Upload a photo instead.');
+        return;
+      }
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: cameraFacing }
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: cameraFacing, width: { ideal: 1920 }, height: { ideal: 1080 } },
         });
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
+        if (closed) {
+          stop(); // the page was left while the permission prompt was open
+          return;
         }
+        videoRef.current.srcObject = stream;
+        setCameraError('');
       } catch (err) {
-        console.error("Error accessing the camera", err);
+        if (!closed) setCameraError(cameraErrorMessage(err));
       }
     };
 
     startCamera();
 
     return () => {
-      if (videoRef.current && videoRef.current.srcObject) {
-        const stream = videoRef.current.srcObject;
-        const tracks = stream.getTracks();
-        tracks.forEach(track => track.stop());
-      }
+      closed = true;
+      stop();
     };
   }, [cameraFacing]);
 
-  const handleCapture = async () => {
-    setLoading(true);
-  
-    // Capture the image from the video feed
+  const handleCapture = () => {
+    const video = videoRef.current;
     const canvas = document.createElement('canvas');
-    canvas.width = videoRef.current.videoWidth;
-    canvas.height = videoRef.current.videoHeight;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-    const imageSrc = canvas.toDataURL('image/jpeg');
-    setCapturedImage(imageSrc);
-  
-    try {
-      // Load the image as an Image object
-      const img = new Image();
-      img.src = imageSrc;
-      img.onload = async () => {
-        try {
-          const { data: { text } } = await Tesseract.recognize(img, 'ind', {
-            logger: info => console.log(info) // Log progress
-          });
-          console.log("Extracted Text:", text);
-          parseText(text);
-        } catch (err) {
-          console.error("Error during OCR processing.", err);
-        }
-        setLoading(false);
-      };
-    } catch (err) {
-      console.error("Error loading image.", err);
-      setLoading(false);
-    }
-  };  
-
-  const parseText = (text) => {
-    const nikMatch = text.match(/NIK\s*[^\d]*(\d+)/i);
-    const nameMatch = text.match(/Nama\s*:\s*(.*)/i);
-    const dobMatch = text.match(/Tempat\/Tg[li] Lahir\s*[:：]?\s*([\w\s]+)\s*(\d{2}-\d{2}-\d{4})/i);
-    const genderMatch = text.match(/Jenis Kelamin\s*:\s*(.*)/i);
-  
-    console.log("NIK:", nikMatch ? nikMatch[1].trim() : "Not Found");
-    console.log("Nama:", nameMatch ? nameMatch[1].trim() : "Not Found");
-    console.log("TTL:", dobMatch ? `${dobMatch[1].trim()} ${dobMatch[2]}` : "Not Found");
-    console.log("Jenis Kelamin:", genderMatch ? genderMatch[1].split(' ')[0].trim() : "Not Found");
-  
-    if (nikMatch) setNIK(nikMatch[1].trim());
-    if (nameMatch) setName(nameMatch[1].replace(':', '').trim());
-    if (dobMatch) {
-      setDob(`${dobMatch[1].trim()} ${dobMatch[2]}`);
-    }
-    if (genderMatch) setGender(genderMatch[1].split(' ')[0].trim());
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    setCapturedImage(canvas.toDataURL('image/jpeg', 0.95));
+    readImage(canvas);
   };
 
   const toggleCamera = () => {
-    setCameraFacing((prevFacing) => (prevFacing === 'user' ? 'environment' : 'user'));
+    setCameraReady(false);
+    setCameraFacing((facing) => (facing === 'user' ? 'environment' : 'user'));
   };
 
   return (
-    <div style={{ textAlign: 'center' }}>
-      <div style={{ position: 'relative', width: '100%', height: 'auto', margin: 'auto' }}>
-        <video
-          ref={videoRef}
-          autoPlay
-          style={{ width: '100%', height: 'auto' }}
-        />
+    <div className="reader">
+      <video
+        ref={videoRef}
+        autoPlay
+        muted
+        playsInline
+        onLoadedMetadata={() => setCameraReady(true)}
+      />
+      {cameraError && <p role="alert" className="error">{cameraError}</p>}
+      <div className="actions">
+        <button type="button" onClick={toggleCamera} disabled={loading}>
+          Switch Camera
+        </button>
+        <button type="button" onClick={handleCapture} disabled={loading || !cameraReady}>
+          {loading ? 'Processing...' : 'Capture & Process'}
+        </button>
       </div>
-      <button onClick={toggleCamera} style={{ marginTop: '10px' }}>
-        Switch Camera
-      </button>
-      <button onClick={handleCapture} disabled={loading} style={{ marginTop: '10px' }}>
-        {loading ? 'Processing...' : 'Capture & Process'}
-      </button>
-      {capturedImage && (
-        <div>
-          <img src={capturedImage} alt="Captured" style={{ width: '100%', marginTop: '10px' }} />
-        </div>
-      )}
-      <form style={{ marginTop: '20px' }}>
-        <div>
-          <label>NIK:</label>
-          <input type="text" value={nik} onChange={(e) => setNIK(e.target.value)} />
-        </div>
-        <div>
-          <label>Nama:</label>
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} />
-        </div>
-        <div>
-          <label>TTL:</label>
-          <input type="text" value={dob} onChange={(e) => setDob(e.target.value)} />
-        </div>
-        <div>
-          <label>Jenis Kelamin:</label>
-          <input type="text" value={gender} onChange={(e) => setGender(e.target.value)} />
-        </div>
-        <button type="submit">Register</button>
-      </form>
+      {error && <p role="alert" className="error">{error}</p>}
+      {capturedImage && <img src={capturedImage} alt="Captured KTP" />}
+      <KtpForm fields={fields} onChange={setFields} />
     </div>
   );
 };

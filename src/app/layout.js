@@ -1,26 +1,14 @@
-import React from 'react';
-import Head from 'next/head';
-import './globals.css'; // Include global styles if you have any
+import './globals.css';
 
 export const metadata = {
-  title: 'registration',
-  description: 'ocr-nextjs',
+  title: 'KTP OCR',
+  description: 'Read an Indonesian identity card (KTP) in your browser. Photos never leave your device.',
 };
 
-const RootLayout = ({ children }) => {
-  return (
-    <html lang="en">
-      <Head>
-        <meta charSet="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="description" content={metadata.description} />
-        <title>{metadata.title}</title>
-      </Head>
-      <body>
-        {children}
-      </body>
-    </html>
-  );
-};
+const RootLayout = ({ children }) => (
+  <html lang="en">
+    <body>{children}</body>
+  </html>
+);
 
 export default RootLayout;

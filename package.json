@@ -6,14 +6,25 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint .",
+    "predev": "node scripts/copy-tesseract.mjs",
+    "prebuild": "node scripts/copy-tesseract.mjs",
+    "test": "node --test src/lib/parseKtp.test.mjs"
   },
   "dependencies": {
-    "next": "14.2.7",
-    "react": "^18",
-    "react-camera-pro": "^1.4.0",
-    "react-dom": "^18",
-    "react-webcam": "^7.2.0",
-    "tesseract.js": "^5.1.1"
-  }
+    "@tesseract.js-data/ind": "^1.0.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "license": "MIT",
+  "description": "Read an Indonesian identity card (KTP) in the browser with Next.js and Tesseract.js"
 }

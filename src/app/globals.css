@@ -105,3 +105,78 @@ a {
     color-scheme: dark;
   }
 }
+
+main {
+  max-width: 640px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 50px 16px;
+  text-align: center;
+}
+
+main > * + *,
+.reader > * + *,
+.ktp-form > * + * {
+  margin-top: 16px;
+}
+
+.reader img,
+.reader video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.reader input[type="file"] {
+  max-width: 100%;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+button,
+.button {
+  padding: 10px 16px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ktp-form label {
+  display: block;
+  margin-bottom: 4px;
+  text-align: left;
+}
+
+.ktp-form input {
+  width: 100%;
+  padding: 10px;
+  font: inherit;
+}
+
+.back {
+  display: inline-block;
+  text-decoration: underline;
+}
+
+.error {
+  color: #c62828;
+}
+
+@media (prefers-color-scheme: dark) {
+  .error {
+    color: #ff8a80;
+  }
+}

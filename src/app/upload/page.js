@@ -1,16 +1,12 @@
-// app/upload/page.js
-"use client";
+import Link from 'next/link';
+import ImageUpload from '../../components/ImageUpload';
 
-import React from 'react';
-import ImageUpload from '../../components/ImageUpload'; // Adjust the path if necessary
-
-const UploadPage = () => {
-  return (
-    <div>
-      <h1 style={{ textAlign: 'center', marginTop: '50px' }}>Upload Photo</h1>
-      <ImageUpload />
-    </div>
-  );
-};
+const UploadPage = () => (
+  <main>
+    <h1>Upload Photo</h1>
+    <ImageUpload />
+    <Link href="/" className="back">Back</Link>
+  </main>
+);
 
 export default UploadPage;
